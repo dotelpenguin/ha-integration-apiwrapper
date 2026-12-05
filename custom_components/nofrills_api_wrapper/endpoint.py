@@ -18,6 +18,7 @@ from .const import (
     CONF_METHOD,
     CONF_PASSWORD,
     CONF_PATH,
+    CONF_RESPONSE_PATTERN,
     CONF_TIMEOUT,
     CONF_USERNAME,
     CONF_VARIABLES,
@@ -25,7 +26,7 @@ from .const import (
     DEFAULT_TIMEOUT,
     VAR_NAME,
 )
-from .parser import build_url, coerce_value, default_value, to_wire
+from .parser import build_url, coerce_value, default_value, extract_response, to_wire
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -47,6 +48,7 @@ class Endpoint:
             name: default_value(var) for name, var in self.variables.items()
         }
         self.last_result: SendResult | None = None
+        self.last_response: str | None = None
         self._lenient = False
         self._listeners: list[Callable[[], None]] = []
 
@@ -100,6 +102,10 @@ class Endpoint:
         else:
             _LOGGER.debug("%s %s returned HTTP %s", method, url, result.status_code)
         self.last_result = result
+        if result.status_code is not None:
+            self.last_response = extract_response(
+                result.body, self.config.get(CONF_RESPONSE_PATTERN)
+            )
         for listener in list(self._listeners):
             listener()
         return result

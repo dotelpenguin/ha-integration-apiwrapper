@@ -185,3 +185,53 @@ async def test_value_restored_after_restart(hass: HomeAssistant) -> None:
     assert hass.states.get("select.encoder_3_playindex").state == "Lobby"
     # Saved under different settings: the default wins.
     assert hass.states.get("switch.encoder_3_mute").state == "off"
+
+
+@respx.mock
+async def test_response_sensor_shows_reply(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    respx.get(url__startswith="http://10.0.13.213/").mock(
+        return_value=httpx.Response(200, text="  <ok>channel 1</ok>\n")
+    )
+    response_id = _eid(hass, entry, "sensor", "response")
+    assert hass.states.get(response_id).state == "unknown"
+    await hass.services.async_call(
+        "button", "press", {"entity_id": _eid(hass, entry, "button", "send")}, blocking=True
+    )
+    assert hass.states.get(response_id).state == "<ok>channel 1</ok>"
+
+
+@respx.mock
+async def test_response_pattern_extracts_value(hass: HomeAssistant) -> None:
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Get channel",
+        data={**DATA, "path": "/getpro.cgi", "variables": [], "response_pattern": r"index=(\d+)"},
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    route = respx.get("http://10.0.13.213/getpro.cgi")
+    route.mock(return_value=httpx.Response(200, text="name=enc3\nplayindex=4\n"))
+    button = _eid(hass, entry, "button", "send")
+    response_id = _eid(hass, entry, "sensor", "response")
+    await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
+    assert hass.states.get(response_id).state == "4"
+    # No match: unknown, while the full reply stays on Last result.
+    route.mock(return_value=httpx.Response(200, text="busy"))
+    await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
+    assert hass.states.get(response_id).state == "unknown"
+    last = hass.states.get(_eid(hass, entry, "sensor", "last_result"))
+    assert last.attributes["body"] == "busy"
+
+
+async def test_invalid_response_pattern_rejected(hass: HomeAssistant) -> None:
+    from homeassistant import config_entries
+
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    data = {k: v for k, v in DATA.items() if k != "variables"}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**data, "response_pattern": "(unclosed"}
+    )
+    assert result["errors"] == {"response_pattern": "invalid_pattern"}

@@ -1,7 +1,22 @@
 {
   "entity": {
-    "button": { "send": { "default": "mdi:send" } },
-    "sensor": { "last_result": { "default": "mdi:message-reply-text" } }
+    "button": {
+      "send": {
+        "default": "mdi:send"
+      }
+    },
+    "sensor": {
+      "last_result": {
+        "default": "mdi:message-reply-text"
+      },
+      "response": {
+        "default": "mdi:reply"
+      }
+    }
   },
-  "services": { "send": { "service": "mdi:send" } }
+  "services": {
+    "send": {
+      "service": "mdi:send"
+    }
+  }
 }

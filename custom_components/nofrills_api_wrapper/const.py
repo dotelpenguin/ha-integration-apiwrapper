@@ -14,6 +14,7 @@ CONF_PASSWORD = "password"
 CONF_TIMEOUT = "timeout"
 CONF_VERIFY_SSL = "verify_ssl"
 CONF_VARIABLES = "variables"
+CONF_RESPONSE_PATTERN = "response_pattern"
 
 # Per-variable keys
 VAR_NAME = "name"
@@ -43,6 +44,7 @@ METHODS = ["GET", "POST"]
 
 DEFAULT_TIMEOUT = 10
 MAX_BODY_ATTR = 16384
+MAX_STATE_LENGTH = 255
 
 SERVICE_SEND = "send"
 ATTR_CONFIG_ENTRY_ID = "config_entry_id"

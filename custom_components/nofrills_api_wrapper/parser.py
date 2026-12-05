@@ -177,6 +177,22 @@ def default_value(variable: dict[str, Any]) -> Any:
     return coerce_value(variable, variable.get(VAR_DEFAULT))
 
 
+def extract_response(body: str, pattern: str | None) -> str | None:
+    """Pick the value to show from a reply.
+
+    Without a pattern, the whole reply with surrounding whitespace removed.
+    With a regular expression, the first capture group if it has one,
+    otherwise the whole match; None when it does not match.
+    """
+    if not pattern:
+        return body.strip()
+    match = re.search(pattern, body, re.DOTALL)
+    if match is None:
+        return None
+    value = match.group(1) if match.re.groups else match.group(0)
+    return (value or "").strip()
+
+
 def build_url(host: str, path: str, wire_values: dict[str, str]) -> str:
     """Build the request URL, substituting the given values.
 

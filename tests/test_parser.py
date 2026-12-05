@@ -106,3 +106,13 @@ def test_text_limits():
         coerce_value(var, "abcd")
     with pytest.raises(ValueError):
         coerce_value(var, "AB")
+
+
+def test_extract_response():
+    from custom_components.nofrills_api_wrapper.parser import extract_response
+
+    body = "<status>\n  <channel>2</channel>\n</status>\n"
+    assert extract_response(" OK \n", None) == "OK"
+    assert extract_response(body, r"<channel>(\d+)</channel>") == "2"
+    assert extract_response(body, r"\d+") == "2"
+    assert extract_response(body, r"<volume>(\d+)") is None

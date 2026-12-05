@@ -30,6 +30,7 @@ from .const import (
     CONF_NAME,
     CONF_PASSWORD,
     CONF_PATH,
+    CONF_RESPONSE_PATTERN,
     CONF_TIMEOUT,
     CONF_USERNAME,
     CONF_VARIABLES,
@@ -96,6 +97,10 @@ def _user_schema(defaults: dict[str, Any], keep_password: bool = False) -> vol.S
                 NumberSelectorConfig(min=1, max=120, step=1, mode=NumberSelectorMode.BOX)
             ),
             vol.Required(CONF_VERIFY_SSL, **d(CONF_VERIFY_SSL, True)): BooleanSelector(),
+            vol.Optional(
+                CONF_RESPONSE_PATTERN,
+                description={"suggested_value": defaults.get(CONF_RESPONSE_PATTERN)},
+            ): _TEXT,
         }
     )
 
@@ -146,6 +151,16 @@ def _settings_schema(vtype: str, detected: DetectedVariable) -> vol.Schema:
             vol.Optional(VAR_PATTERN): _TEXT,
         }
     )
+
+
+def _valid_regex(pattern: str | None) -> bool:
+    if not pattern:
+        return True
+    try:
+        re.compile(pattern)
+    except re.error:
+        return False
+    return True
 
 
 def _existing_suggestions(existing: dict[str, Any]) -> dict[str, Any]:
@@ -242,6 +257,8 @@ class ApiWrapperConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors[CONF_HOST] = "invalid_host"
             elif user_input[CONF_AUTH] != AUTH_NONE and not user_input.get(CONF_USERNAME):
                 errors[CONF_USERNAME] = "username_required"
+            elif not _valid_regex(user_input.get(CONF_RESPONSE_PATTERN)):
+                errors[CONF_RESPONSE_PATTERN] = "invalid_pattern"
             else:
                 self._data = {
                     **user_input,

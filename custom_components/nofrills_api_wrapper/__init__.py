@@ -111,6 +111,7 @@ def _remove_stale_entities(hass: HomeAssistant, entry: ApiWrapperConfigEntry) ->
     expected = {
         (Platform.BUTTON.value, f"{entry.entry_id}_send"),
         (Platform.SENSOR.value, f"{entry.entry_id}_last_result"),
+        (Platform.SENSOR.value, f"{entry.entry_id}_response"),
     }
     for name, var in entry.runtime_data.variables.items():
         expected.add((_TYPE_PLATFORM[var["type"]].value, f"{entry.entry_id}_var_{name}"))

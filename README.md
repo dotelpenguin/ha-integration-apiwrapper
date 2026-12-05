@@ -34,6 +34,7 @@ Open **Settings > Devices & services > No frills API Wrapper**, then the ⋮ men
 | One per variable | Holds the value used on the next send. Restored after restart. Changing it sends nothing. |
 | Send (button) | Sends the request with the current values. |
 | Last result (sensor) | `ok`, `error` or `never_sent`. Attributes: `url`, `status_code`, `body`, `error`, `elapsed_ms`, `sent_at`. |
+| Response (sensor) | What the device returned, kept across restarts (first 255 characters). With a **Response pattern** set in setup or Reconfigure, only the value it picks out, for example `<channel>(\d+)</channel>` shows `2`. `unknown` when the pattern does not match. |
 
 ## Automations
 

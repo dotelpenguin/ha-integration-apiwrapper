@@ -13,11 +13,13 @@
           "password": "Password",
           "method": "Method",
           "timeout": "Timeout (seconds)",
-          "verify_ssl": "Verify SSL certificate"
+          "verify_ssl": "Verify SSL certificate",
+          "response_pattern": "Response pattern (optional)"
         },
         "data_description": {
           "host": "For example http://10.0.13.213",
-          "path": "For example /setpro.cgi?playindex=1"
+          "path": "For example /setpro.cgi?playindex=1",
+          "response_pattern": "Leave empty to show the whole reply on the Response sensor. Or a regular expression: the first (group) is shown, for example <channel>(\\d+)</channel>."
         }
       },
       "variable_type": {
@@ -75,11 +77,13 @@
           "password": "Password",
           "method": "Method",
           "timeout": "Timeout (seconds)",
-          "verify_ssl": "Verify SSL certificate"
+          "verify_ssl": "Verify SSL certificate",
+          "response_pattern": "Response pattern (optional)"
         },
         "data_description": {
           "host": "For example http://10.0.13.213",
-          "path": "For example /setpro.cgi?playindex=1"
+          "path": "For example /setpro.cgi?playindex=1",
+          "response_pattern": "Leave empty to show the whole reply on the Response sensor. Or a regular expression: the first (group) is shown, for example <channel>(\\d+)</channel>."
         }
       }
     },
@@ -128,6 +132,9 @@
           "error": "Error",
           "never_sent": "Never sent"
         }
+      },
+      "response": {
+        "name": "Response"
       }
     }
   },
