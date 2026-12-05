@@ -38,7 +38,7 @@ class VariableSelect(VariableEntity, SelectEntity, RestoreEntity):
         """Restore the last choice."""
         await super().async_added_to_hass()
         if (state := await self.async_get_last_state()) is not None:
-            self._restore(state.state)
+            self._restore(state, state.state)
 
     @property
     def current_option(self) -> str | None:

@@ -35,7 +35,7 @@ class VariableSwitch(VariableEntity, SwitchEntity, RestoreEntity):
         """Restore the last value."""
         await super().async_added_to_hass()
         if (state := await self.async_get_last_state()) is not None:
-            self._restore(state.state == STATE_ON)
+            self._restore(state, state.state == STATE_ON)
 
     @property
     def is_on(self) -> bool:

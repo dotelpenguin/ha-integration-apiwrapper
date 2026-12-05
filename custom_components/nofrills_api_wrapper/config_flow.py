@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigFlow, ConfigFlowResult
 from homeassistant.helpers.selector import (
     BooleanSelector,
     NumberSelector,
@@ -70,7 +70,7 @@ _MULTILINE = TextSelector(TextSelectorConfig(multiline=True))
 _BOX = NumberSelectorConfig(mode=NumberSelectorMode.BOX, step="any")
 
 
-def _user_schema(defaults: dict[str, Any]) -> vol.Schema:
+def _user_schema(defaults: dict[str, Any], keep_password: bool = False) -> vol.Schema:
     def d(key: str, fallback: Any = None) -> dict[str, Any]:
         value = defaults.get(key, fallback)
         return {} if value is None else {"default": value}
@@ -88,7 +88,7 @@ def _user_schema(defaults: dict[str, Any]) -> vol.Schema:
                 )
             ),
             vol.Optional(CONF_USERNAME, **d(CONF_USERNAME)): _TEXT,
-            vol.Optional(CONF_PASSWORD, **d(CONF_PASSWORD)): _PASSWORD,
+            vol.Optional(CONF_PASSWORD, **({} if keep_password else d(CONF_PASSWORD))): _PASSWORD,
             vol.Required(CONF_METHOD, **d(CONF_METHOD, "GET")): SelectSelector(
                 SelectSelectorConfig(options=METHODS, mode=SelectSelectorMode.DROPDOWN)
             ),
@@ -148,6 +148,20 @@ def _settings_schema(vtype: str, detected: DetectedVariable) -> vol.Schema:
     )
 
 
+def _existing_suggestions(existing: dict[str, Any]) -> dict[str, Any]:
+    """Turn a stored variable back into form values."""
+    values = {k: v for k, v in existing.items() if k not in (VAR_NAME, VAR_TYPE) and v is not None}
+    if existing[VAR_TYPE] == TYPE_DROPDOWN:
+        values[VAR_OPTIONS] = "\n".join(
+            o["value"] if o["label"] == o["value"] else f"{o['label']}={o['value']}"
+            for o in existing.get(VAR_OPTIONS, [])
+        )
+        for option in existing.get(VAR_OPTIONS, []):
+            if option["value"] == existing.get(VAR_DEFAULT):
+                values[VAR_DEFAULT] = option["label"]
+    return values
+
+
 def build_variable(
     name: str, vtype: str, user_input: dict[str, Any]
 ) -> tuple[dict[str, Any], dict[str, str]]:
@@ -196,15 +210,33 @@ class ApiWrapperConfigFlow(ConfigFlow, domain=DOMAIN):
 
     def __init__(self) -> None:
         """Start empty."""
+        self._existing: dict[str, dict[str, Any]] = {}
         self._data: dict[str, Any] = {}
         self._pending: list[DetectedVariable] = []
         self._current: DetectedVariable | None = None
         self._current_type: str = TYPE_TEXT
         self._variables: list[dict[str, Any]] = []
 
+    @property
+    def _reconfiguring(self) -> bool:
+        return self.source == SOURCE_RECONFIGURE
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Edit an existing endpoint: the same screens, filled in with its settings."""
+        entry = self._get_reconfigure_entry()
+        self._existing = {var[VAR_NAME]: var for var in entry.data.get(CONF_VARIABLES, [])}
+        return await self.async_step_user(user_input)
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Name, host, path and connection settings."""
         errors: dict[str, str] = {}
+        if user_input is not None and self._reconfiguring and not user_input.get(CONF_PASSWORD):
+            user_input = {
+                **user_input,
+                CONF_PASSWORD: self._get_reconfigure_entry().data.get(CONF_PASSWORD, ""),
+            }
         if user_input is not None:
             if not is_valid_host(user_input[CONF_HOST]):
                 errors[CONF_HOST] = "invalid_host"
@@ -220,6 +252,16 @@ class ApiWrapperConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._pending = detect_variables(self._data[CONF_PATH])
                 self._variables = []
                 return await self._next_variable()
+        if self._reconfiguring:
+            current = user_input or {
+                **self._get_reconfigure_entry().data,
+                CONF_NAME: self._get_reconfigure_entry().title,
+            }
+            return self.async_show_form(
+                step_id="reconfigure",
+                data_schema=_user_schema(current, keep_password=True),
+                errors=errors,
+            )
         return self.async_show_form(
             step_id="user",
             data_schema=_user_schema(user_input or {}),
@@ -228,6 +270,12 @@ class ApiWrapperConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def _next_variable(self) -> ConfigFlowResult:
         if not self._pending:
+            if self._reconfiguring:
+                return self.async_update_reload_and_abort(
+                    self._get_reconfigure_entry(),
+                    title=self._data[CONF_NAME],
+                    data={**self._data, CONF_VARIABLES: self._variables},
+                )
             return self.async_create_entry(
                 title=self._data[CONF_NAME],
                 data={**self._data, CONF_VARIABLES: self._variables},
@@ -256,7 +304,12 @@ class ApiWrapperConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="variable_type",
             data_schema=vol.Schema(
                 {
-                    vol.Required(VAR_TYPE, default=self._current.guessed_type): SelectSelector(
+                    vol.Required(
+                        VAR_TYPE,
+                        default=self._existing.get(self._current.name, {}).get(
+                            VAR_TYPE, self._current.guessed_type
+                        ),
+                    ): SelectSelector(
                         SelectSelectorConfig(
                             options=VARIABLE_TYPES,
                             mode=SelectSelectorMode.LIST,
@@ -275,6 +328,9 @@ class ApiWrapperConfigFlow(ConfigFlow, domain=DOMAIN):
         assert self._current is not None
         errors: dict[str, str] = {}
         schema = _settings_schema(self._current_type, self._current)
+        existing = self._existing.get(self._current.name)
+        if existing and existing[VAR_TYPE] == self._current_type:
+            schema = self.add_suggested_values_to_schema(schema, _existing_suggestions(existing))
         if user_input is not None:
             var, errors = build_variable(self._current.name, self._current_type, user_input)
             if not errors:

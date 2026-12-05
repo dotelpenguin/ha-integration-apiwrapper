@@ -158,3 +158,30 @@ async def test_malformed_reply_switches_to_forgiving_client(
     state = hass.states.get(_eid(hass, entry, "sensor", "last_result"))
     assert state.state == "ok"
     assert state.attributes["body"] == "<ok/>"
+
+
+async def test_value_restored_after_restart(hass: HomeAssistant) -> None:
+    from homeassistant.core import State
+    from pytest_homeassistant_custom_component.common import mock_restore_cache
+
+    from custom_components.nofrills_api_wrapper.entity import VariableEntity
+
+    entry = MockConfigEntry(domain=DOMAIN, title="Encoder 3", data=DATA)
+    entry.add_to_hass(hass)
+    # Work out the settings_id the select will have, then seed the restore cache.
+    from custom_components.nofrills_api_wrapper.endpoint import Endpoint
+
+    entry.runtime_data = Endpoint(hass, entry)
+    settings_id = VariableEntity(entry, DATA["variables"][0])._settings_id
+    mock_restore_cache(
+        hass,
+        [
+            State("select.encoder_3_playindex", "Lobby", {"settings_id": settings_id}),
+            State("switch.encoder_3_mute", "on", {"settings_id": "stale"}),
+        ],
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("select.encoder_3_playindex").state == "Lobby"
+    # Saved under different settings: the default wins.
+    assert hass.states.get("switch.encoder_3_mute").state == "off"

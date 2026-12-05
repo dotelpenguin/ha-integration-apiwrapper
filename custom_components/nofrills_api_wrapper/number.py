@@ -45,7 +45,7 @@ class VariableNumber(VariableEntity, NumberEntity, RestoreEntity):
         """Restore the last value."""
         await super().async_added_to_hass()
         if (state := await self.async_get_last_state()) is not None:
-            self._restore(state.state)
+            self._restore(state, state.state)
 
     @property
     def native_value(self) -> float:

@@ -23,6 +23,10 @@ Then go to **Settings > Devices & services > Add integration > No frills API Wra
 
 Add the integration again for each extra command or device. To read state (for example the current channel), add another entry for the device's "get" URL and read the **Last result** sensor.
 
+## Editing after setup
+
+Open **Settings > Devices & services > No frills API Wrapper**, then the ⋮ menu on an entry, and choose **Reconfigure**. You get the same screens, filled in with the current settings: name, host, path, login, method, timeout, and each variable's type, default and accepted values. Leave the password empty to keep the current one. Saving reloads the entry. Variables that are no longer in the path have their entities removed, and a variable whose settings changed starts from its new default.
+
 ## Entities
 
 | Entity | What it does |

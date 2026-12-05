@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
+import json
 from typing import Any
 
+from homeassistant.core import State
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 
 from .const import CONF_HOST, DOMAIN
 from .endpoint import ApiWrapperConfigEntry, Endpoint
+from .parser import normalize_host
 
 
 class ApiWrapperEntity(Entity):
@@ -26,7 +30,7 @@ class ApiWrapperEntity(Entity):
             name=entry.title,
             manufacturer="No frills API Wrapper",
             model=self.endpoint.config[CONF_HOST],
-            configuration_url=self.endpoint.config[CONF_HOST],
+            configuration_url=normalize_host(self.endpoint.config[CONF_HOST]),
         )
 
 
@@ -39,13 +43,21 @@ class VariableEntity(ApiWrapperEntity):
         self.variable = variable
         self.var_name: str = variable["name"]
         self._attr_name = self.var_name
+        # Changes whenever the variable's settings change in Reconfigure, so a
+        # value saved under old settings is not restored over a new default.
+        self._settings_id = hashlib.sha1(
+            json.dumps(variable, sort_keys=True, default=str).encode()
+        ).hexdigest()[:12]
+        self._attr_extra_state_attributes = {"settings_id": self._settings_id}
 
     @property
     def current(self) -> Any:
         """The variable's current value."""
         return self.endpoint.values[self.var_name]
 
-    def _restore(self, raw: Any) -> None:
-        """Restore a saved value if it is still accepted."""
+    def _restore(self, state: State, raw: Any) -> None:
+        """Restore a saved value if the settings are unchanged and it is still accepted."""
+        if state.attributes.get("settings_id") != self._settings_id:
+            return
         with contextlib.suppress(ValueError, KeyError):
             self.endpoint.set_value(self.var_name, raw)

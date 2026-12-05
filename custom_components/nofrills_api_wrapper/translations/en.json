@@ -23,27 +23,64 @@
       "variable_type": {
         "title": "Variable {position} of {total}: {name}",
         "description": "Example value: {example}. Choose how this variable is set in Home Assistant.",
-        "data": { "type": "Type" }
+        "data": {
+          "type": "Type"
+        }
       },
       "variable_number": {
         "title": "{name}: number",
         "description": "Shown as a number box. Leave min or max empty for no limit.",
-        "data": { "default": "Default", "min": "Min", "max": "Max", "step": "Step" }
+        "data": {
+          "default": "Default",
+          "min": "Min",
+          "max": "Max",
+          "step": "Step"
+        }
       },
       "variable_dropdown": {
         "title": "{name}: dropdown",
         "description": "One allowed value per line. Use label=value to show a name but send a value, for example Studio A=1.",
-        "data": { "options": "Allowed values", "default": "Default (label or value)" }
+        "data": {
+          "options": "Allowed values",
+          "default": "Default (label or value)"
+        }
       },
       "variable_boolean": {
         "title": "{name}: on/off",
         "description": "Shown as a switch. Choose what is sent for on and for off.",
-        "data": { "on_value": "Value sent when on", "off_value": "Value sent when off", "default": "On by default" }
+        "data": {
+          "on_value": "Value sent when on",
+          "off_value": "Value sent when off",
+          "default": "On by default"
+        }
       },
       "variable_text": {
         "title": "{name}: text",
         "description": "Shown as a text field. Values are URL-encoded when sent.",
-        "data": { "default": "Default", "max_length": "Max length", "pattern": "Pattern (regular expression, optional)" }
+        "data": {
+          "default": "Default",
+          "max_length": "Max length",
+          "pattern": "Pattern (regular expression, optional)"
+        }
+      },
+      "reconfigure": {
+        "title": "Edit endpoint",
+        "description": "Change any setting. Leave the password empty to keep the current one. Variables found in the new path are set up on the next screens, filled in with their current settings.",
+        "data": {
+          "name": "Name",
+          "host": "Host",
+          "path": "Path",
+          "auth": "Authentication",
+          "username": "Username",
+          "password": "Password",
+          "method": "Method",
+          "timeout": "Timeout (seconds)",
+          "verify_ssl": "Verify SSL certificate"
+        },
+        "data_description": {
+          "host": "For example http://10.0.13.213",
+          "path": "For example /setpro.cgi?playindex=1"
+        }
       }
     },
     "error": {
@@ -55,22 +92,42 @@
       "same_on_off": "On and off values must be different",
       "invalid_pattern": "This is not a valid regular expression",
       "default_not_accepted": "The default is not one of the accepted values"
+    },
+    "abort": {
+      "reconfigure_successful": "Saved. The endpoint has been reloaded with the new settings."
     }
   },
   "selector": {
     "auth": {
-      "options": { "none": "None", "basic": "Basic", "digest": "Digest" }
+      "options": {
+        "none": "None",
+        "basic": "Basic",
+        "digest": "Digest"
+      }
     },
     "variable_type": {
-      "options": { "number": "Number", "dropdown": "Dropdown", "boolean": "On/off", "text": "Text" }
+      "options": {
+        "number": "Number",
+        "dropdown": "Dropdown",
+        "boolean": "On/off",
+        "text": "Text"
+      }
     }
   },
   "entity": {
-    "button": { "send": { "name": "Send" } },
+    "button": {
+      "send": {
+        "name": "Send"
+      }
+    },
     "sensor": {
       "last_result": {
         "name": "Last result",
-        "state": { "ok": "OK", "error": "Error", "never_sent": "Never sent" }
+        "state": {
+          "ok": "OK",
+          "error": "Error",
+          "never_sent": "Never sent"
+        }
       }
     }
   },
@@ -79,8 +136,14 @@
       "name": "Send",
       "description": "Sends the request, optionally with one-off values that are not saved.",
       "fields": {
-        "config_entry_id": { "name": "Endpoint", "description": "The No frills API Wrapper entry to send." },
-        "variables": { "name": "Variables", "description": "Values to use for this send only, for example {\"playindex\": 3}." }
+        "config_entry_id": {
+          "name": "Endpoint",
+          "description": "The No frills API Wrapper entry to send."
+        },
+        "variables": {
+          "name": "Variables",
+          "description": "Values to use for this send only, for example {\"playindex\": 3}."
+        }
       }
     }
   }
