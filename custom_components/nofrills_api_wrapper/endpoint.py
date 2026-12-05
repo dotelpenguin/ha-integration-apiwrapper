@@ -9,8 +9,9 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.httpx_client import get_async_client
+from homeassistant.util.ssl import get_default_context, get_default_no_verify_context
 
-from .client import SendResult, make_auth, send_request
+from .client import SendResult, send_request
 from .const import (
     CONF_AUTH,
     CONF_HOST,
@@ -46,6 +47,7 @@ class Endpoint:
             name: default_value(var) for name, var in self.variables.items()
         }
         self.last_result: SendResult | None = None
+        self._lenient = False
         self._listeners: list[Callable[[], None]] = []
 
     @callback
@@ -71,16 +73,26 @@ class Endpoint:
     async def async_send(self, overrides: dict[str, Any] | None = None) -> SendResult:
         """Send the request with current values plus any one-off overrides."""
         url = self.preview_url(overrides)
-        client = get_async_client(self.hass, verify_ssl=self.config.get(CONF_VERIFY_SSL, True))
-        auth = make_auth(
+        verify_ssl = self.config.get(CONF_VERIFY_SSL, True)
+        client = get_async_client(self.hass, verify_ssl=verify_ssl)
+        method = self.config.get(CONF_METHOD, "GET")
+        result = await send_request(
+            client,
+            url,
+            method,
             self.config.get(CONF_AUTH, "none"),
             self.config.get(CONF_USERNAME),
             self.config.get(CONF_PASSWORD),
+            float(self.config.get(CONF_TIMEOUT, DEFAULT_TIMEOUT)),
+            ssl_context=get_default_context() if verify_ssl else get_default_no_verify_context(),
+            lenient=self._lenient,
         )
-        method = self.config.get(CONF_METHOD, "GET")
-        result = await send_request(
-            client, url, method, auth, float(self.config.get(CONF_TIMEOUT, DEFAULT_TIMEOUT))
-        )
+        if result.used_lenient and not self._lenient:
+            _LOGGER.info(
+                "%s sent a reply that breaks HTTP rules; using the forgiving client from now on",
+                self.config[CONF_HOST],
+            )
+            self._lenient = True
         if result.error:
             _LOGGER.warning("%s %s failed: %s", method, url, result.error)
         elif not result.ok:

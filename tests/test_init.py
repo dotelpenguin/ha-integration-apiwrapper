@@ -134,3 +134,27 @@ async def test_digest_auth(hass: HomeAssistant) -> None:
     )
     assert route.call_count == 2
     assert route.calls.last.request.headers["Authorization"].startswith("Digest ")
+
+
+@respx.mock
+async def test_malformed_reply_switches_to_forgiving_client(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    from unittest.mock import AsyncMock, patch
+
+    from custom_components.nofrills_api_wrapper.lenient import LenientResponse
+
+    route = respx.get(url__startswith="http://10.0.13.213/").mock(
+        side_effect=httpx.RemoteProtocolError("illegal header line")
+    )
+    fake = AsyncMock(return_value=LenientResponse(200, {"content-type": "text/xml"}, b"<ok/>"))
+    button = _eid(hass, entry, "button", "send")
+    with patch("custom_components.nofrills_api_wrapper.client.lenient_request", fake):
+        await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
+        await hass.services.async_call("button", "press", {"entity_id": button}, blocking=True)
+    # httpx is tried once; after that the endpoint goes straight to the forgiving client.
+    assert route.call_count == 1
+    assert fake.call_count == 2
+    state = hass.states.get(_eid(hass, entry, "sensor", "last_result"))
+    assert state.state == "ok"
+    assert state.attributes["body"] == "<ok/>"
