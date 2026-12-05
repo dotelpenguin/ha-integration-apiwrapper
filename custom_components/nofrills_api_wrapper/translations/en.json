@@ -1,0 +1,87 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "No frills API Wrapper",
+        "description": "Enter an example request. Query values (such as playindex=1) and {placeholders} in the path become settings you can change in Home Assistant.",
+        "data": {
+          "name": "Name",
+          "host": "Host",
+          "path": "Path",
+          "auth": "Authentication",
+          "username": "Username",
+          "password": "Password",
+          "method": "Method",
+          "timeout": "Timeout (seconds)",
+          "verify_ssl": "Verify SSL certificate"
+        },
+        "data_description": {
+          "host": "For example http://10.0.13.213",
+          "path": "For example /setpro.cgi?playindex=1"
+        }
+      },
+      "variable_type": {
+        "title": "Variable {position} of {total}: {name}",
+        "description": "Example value: {example}. Choose how this variable is set in Home Assistant.",
+        "data": { "type": "Type" }
+      },
+      "variable_number": {
+        "title": "{name}: number",
+        "description": "Shown as a number box. Leave min or max empty for no limit.",
+        "data": { "default": "Default", "min": "Min", "max": "Max", "step": "Step" }
+      },
+      "variable_dropdown": {
+        "title": "{name}: dropdown",
+        "description": "One allowed value per line. Use label=value to show a name but send a value, for example Studio A=1.",
+        "data": { "options": "Allowed values", "default": "Default (label or value)" }
+      },
+      "variable_boolean": {
+        "title": "{name}: on/off",
+        "description": "Shown as a switch. Choose what is sent for on and for off.",
+        "data": { "on_value": "Value sent when on", "off_value": "Value sent when off", "default": "On by default" }
+      },
+      "variable_text": {
+        "title": "{name}: text",
+        "description": "Shown as a text field. Values are URL-encoded when sent.",
+        "data": { "default": "Default", "max_length": "Max length", "pattern": "Pattern (regular expression, optional)" }
+      }
+    },
+    "error": {
+      "invalid_host": "Enter a host such as http://10.0.13.213",
+      "username_required": "A username is needed for this authentication type",
+      "invalid_step": "Step must be greater than 0",
+      "min_above_max": "Max must be at least min",
+      "no_options": "Enter at least one allowed value",
+      "same_on_off": "On and off values must be different",
+      "invalid_pattern": "This is not a valid regular expression",
+      "default_not_accepted": "The default is not one of the accepted values"
+    }
+  },
+  "selector": {
+    "auth": {
+      "options": { "none": "None", "basic": "Basic", "digest": "Digest" }
+    },
+    "variable_type": {
+      "options": { "number": "Number", "dropdown": "Dropdown", "boolean": "On/off", "text": "Text" }
+    }
+  },
+  "entity": {
+    "button": { "send": { "name": "Send" } },
+    "sensor": {
+      "last_result": {
+        "name": "Last result",
+        "state": { "ok": "OK", "error": "Error", "never_sent": "Never sent" }
+      }
+    }
+  },
+  "services": {
+    "send": {
+      "name": "Send",
+      "description": "Sends the request, optionally with one-off values that are not saved.",
+      "fields": {
+        "config_entry_id": { "name": "Endpoint", "description": "The No frills API Wrapper entry to send." },
+        "variables": { "name": "Variables", "description": "Values to use for this send only, for example {\"playindex\": 3}." }
+      }
+    }
+  }
+}

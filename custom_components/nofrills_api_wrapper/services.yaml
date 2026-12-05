@@ -1,0 +1,12 @@
+send:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: nofrills_api_wrapper
+    variables:
+      required: false
+      example: '{"playindex": 3}'
+      selector:
+        object:
